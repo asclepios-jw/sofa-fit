@@ -1,5 +1,5 @@
 // 네모난 가구가 문과 복도를 지나는 길 찾기. 길이는 cm, 위에서 본 평면이다
-(function (g) {
+var MOVE_FN = function (g) { // 함수째 글자로 바꿔 작업자(Worker)에서도 돌린다
   const BIG = 1e4, R = Math.PI / 180;
   // 복도(가로, y 0~A) → 문(가운데 x=0, 너비 D, 두께 t) → 안쪽(너비 B, 깊이 depth). 가구는 왼쪽에서 온다
   // end: 문 오른쪽 끝에서 복도 막다른 벽까지. 막는 것은 모두 축에 나란한 네모 [x0, x1, y0, y1]
@@ -63,5 +63,9 @@
     while (hi - lo > .5) { const m = (lo + hi) / 2; go(m, 1) ? lo = m : hi = m; } if (lo > 6 || lo < -8) return lo; /* 판단이 갈리지 않는 곳은 성긴 값으로 충분하다(짜게 1.8cm 안) */ hi = Math.min(40, lo + 2.5); while (hi - lo > .3) { const m = (lo + hi) / 2; go(m) ? lo = m : hi = m; } return lo;
   }
   const POSES = [{ id: 'flat', name: '놓인 그대로', up: 2, a: 0, b: 1 }, { id: 'front', name: '등받이 쪽으로 눕혀', up: 1, a: 0, b: 2 }, { id: 'stand', name: '길게 세워', up: 0, a: 1, b: 2 }];
-  const api = { stairs, scene, row, plan, corners, hit, touch, margin, POSES }; if (typeof module !== 'undefined') module.exports = api; else g.MOVE = api;
-})(this);
+  // 손으로 끌기: 1cm씩 옮기고 막히면 벽을 따라 미끄러진다. dth만 있으면 제자리에서 1도씩 돈다
+  function nudge(sc, a, b, p, dx, dy, dth = 0) { let q = { ...p }; const ok = z => !hit(sc, a - .1, b - .1, z).length, n = Math.ceil(Math.max(Math.hypot(dx, dy), Math.abs(dth))); for (let i = 0; i < n; i++) { const t = { ...q, x: q.x + dx / n, y: q.y + dy / n, th: q.th + dth / n }; if (ok(t)) { q = t; continue; } if (dth) break; const u = { ...q, x: t.x }, v = { ...q, y: t.y }; if (Math.abs(dx) >= Math.abs(dy) ? ok(u) : !ok(v) && ok(u)) q = u; else if (ok(v)) q = v; else break; } return q; }
+  const arrived = (sc, a, b, p) => { const K = corners(a, b, p); return sc.stairs ? K.every(k => k[1] <= sc.F && k[0] >= sc.s) : K.every(k => k[1] >= sc.y - .2); };
+  const api = { nudge, arrived, stairs, scene, row, plan, corners, hit, touch, margin, POSES }; if (typeof module !== 'undefined') module.exports = api; else g.MOVE = api;
+};
+MOVE_FN(typeof self !== 'undefined' ? self : this);
