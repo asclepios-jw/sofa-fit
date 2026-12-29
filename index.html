@@ -16,10 +16,15 @@
   <section id="view">
     <svg id="plan" role="img" aria-labelledby="note"></svg>
     <div id="bar"><button id="play" type="button">움직여 보기</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="움직임 앞뒤로"></div>
+    <svg id="lift2" hidden role="img" aria-label="옆에서 본 모습"></svg>
     <p id="note"></p>
+    <div id="help" hidden><h2>이렇게 하면 들어갑니다</h2><ul id="ways"></ul></div>
     <h2>자세마다 비교</h2>
     <div id="poses" role="group" aria-label="자세"></div>
     <p class="hint">여유는 가구의 두 변과 높이가 똑같이 그만큼 커도 지나가는 값입니다. 빼기이면 그만큼 모자랍니다.</p>
+    <h2>기사님께 보낼 요약</h2>
+    <textarea id="memo" readonly rows="8" aria-label="요약 글"></textarea>
+    <button id="copy" type="button">요약 복사하기</button> <span id="copied" role="status"></span>
   </section>
   <form id="form" aria-label="치수, cm">
     <fieldset><legend>가구 (cm)</legend>
@@ -31,13 +36,15 @@
       </div>
       <p class="hint">버튼의 크기는 어림값입니다. 가장 튀어나온 곳까지 줄자로 재어 고쳐 주십시오.</p>
     </fieldset>
-    <fieldset><legend>엘리베이터</legend>
-      <label class="check" for="lift"><input id="lift" type="checkbox"> 엘리베이터로 옮김</label>
+    <fieldset><legend>올라가는 길</legend>
+      <div id="ways0" role="group" aria-label="올라가는 길"><button type="button" data-w="lift">엘리베이터</button><button type="button" data-w="stairs">계단</button><button type="button" data-w="none">1층이거나 사다리차</button></div>
+      <div class="grid" id="stairBox"><label for="sw">계단 너비<input id="sw" type="number" min="50" max="300" step="1" inputmode="decimal"></label><label for="sg">두 계단 사이<input id="sg" type="number" min="1" max="200" step="1" inputmode="decimal"></label><label for="sl">계단참 깊이<input id="sl" type="number" min="50" max="400" step="1" inputmode="decimal"></label><label for="sh">계단 위 높이<input id="sh" type="number" min="150" max="500" step="1" inputmode="decimal"></label></div>
       <div class="grid" id="liftBox">
         <label for="ew">문 너비<input id="ew" type="number" min="40" max="300" step="1" inputmode="decimal"></label>
         <label for="eh">문 높이<input id="eh" type="number" min="100" max="400" step="1" inputmode="decimal"></label>
         <label for="cw">안쪽 너비<input id="cw" type="number" min="60" max="400" step="1" inputmode="decimal"></label>
         <label for="cd">안쪽 깊이<input id="cd" type="number" min="60" max="400" step="1" inputmode="decimal"></label>
+        <label for="ch">안쪽 높이<input id="ch" type="number" min="150" max="500" step="1" inputmode="decimal"></label>
       </div>
     </fieldset>
     <fieldset><legend>현관</legend><div class="grid">
@@ -46,11 +53,12 @@
       <label for="fw">현관문 너비<input id="fw" type="number" min="40" max="300" step="1" inputmode="decimal"></label>
       <label for="fh">현관문 높이<input id="fh" type="number" min="100" max="400" step="1" inputmode="decimal"></label>
     </div></fieldset>
-    <fieldset><legend>집 안</legend><div class="grid">
+    <fieldset><legend>집 안</legend><label class="check" for="room"><input id="room" type="checkbox"> 방문을 지나 방까지 들어감</label><div class="grid">
+      <label for="cl">천장 높이<input id="cl" type="number" min="180" max="600" step="1" inputmode="decimal"></label>
       <label for="B">집 안 복도 폭<input id="B" type="number" min="50" max="800" step="1" inputmode="decimal"></label>
-      <label for="Be">방문 지나 벽까지<input id="Be" type="number" min="0" max="800" step="1" inputmode="decimal"></label>
-      <label for="rw">방문 너비<input id="rw" type="number" min="40" max="300" step="1" inputmode="decimal"></label>
-      <label for="rh">방문 높이<input id="rh" type="number" min="100" max="400" step="1" inputmode="decimal"></label>
+      <label for="Be" class="inroom">방문 지나 벽까지<input id="Be" type="number" min="0" max="800" step="1" inputmode="decimal"></label>
+      <label for="rw" class="inroom">방문 너비<input id="rw" type="number" min="40" max="300" step="1" inputmode="decimal"></label>
+      <label for="rh" class="inroom">방문 높이<input id="rh" type="number" min="100" max="400" step="1" inputmode="decimal"></label>
     </div><p class="hint">문 너비는 문짝을 활짝 연 채로, 실제로 지나갈 수 있는 틈을 잽니다.</p></fieldset>
     <button id="reset" type="button">예시로 되돌리기</button>
   </form>
@@ -59,13 +67,16 @@
   <h2>어떻게 계산하나요</h2>
   <p>가구를 네모난 상자로 보고, 0.5cm와 0.5도 간격으로 벽에 닿지 않는 자리를 이어 갑니다. 정확한 공식이 있는 직각 모퉁이와 견주면 1cm 안에서 실제보다 짜게 나옵니다. 그래서 여유가 1cm보다 적으면 "딱 맞음"으로 적습니다.</p>
   <ul>
-    <li>바닥에 세 가지 자세 중 하나로 놓고 밀거나 돌리는 움직임만 봅니다. 들어서 비스듬히 기울이는 요령은 넣지 않았습니다. 그래서 막힌다고 나와도 기울이면 들어갈 수 있습니다.</li>
-    <li>다음 문으로 가기 전에 자세를 바꿀 자리는 있다고 봅니다. 눕히거나 세울 때 천장에 닿는지는 따로 재십시오.</li>
+    <li>먼저 세 가지 자세로 밀거나 돌려 봅니다. 여유가 1cm보다 적으면 한쪽 끝을 들어 비스듬히 지나가는 길을 더 찾습니다. 든 각도 3도, 도는 각도 2도 간격입니다. 두 방향으로 한꺼번에 기울이거나 공중에 띄우는 길은 찾지 않습니다.</li>
+    <li>다음 문으로 가기 전에 자세를 바꿀 자리는 있다고 봅니다. 천장은 비스듬히 들 때만 살핍니다. 문 앞 복도와 집 안의 천장 높이는 같다고 봅니다.</li>
     <li>포장재 두께, 잡을 손의 자리, 문손잡이와 문턱은 빠져 있습니다. 벽 두께는 엘리베이터 10cm, 현관 20cm, 방문 12cm로 칩니다.</li>
   </ul>
+  <p>계단은 계단참에서 되돌아 오르는 모양만 봅니다. 너비는 난간 안쪽에서 재십시오. 계단의 기울기는 셈하지 않아 눕힌 자세는 실제보다 짜게 나오고, 비스듬히 드는 길도 계단에서는 찾지 않습니다.</p>
+  <p>"이렇게 하면 들어갑니다"에서 다리는 12cm, 문짝을 떼면 문은 4cm 넓어지는 것으로 칩니다. 실제로 뗄 수 있는지, 떼면 몇 cm가 줄어드는지 재어 보십시오.</p>
   <p>실제 이사에서 맞춰 본 적은 없습니다. 적은 값은 이 브라우저에만 저장됩니다.</p>
 </footer>
 <script src="move.js"></script>
+<script src="tilt.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
